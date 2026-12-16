@@ -1,0 +1,2005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentAPI — AI Gateway</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2309090b'/%3E%3Cpath d='M16 6L26 23H6L16 6Z' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='17.5' r='2.2' fill='%23ffffff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+    /* Vercel / Replit Dark Precision Palette */
+    --bg: #000000;
+    --bg-subtle: #09090b;
+    --surface: #0f0f12;
+    --surface-2: #16161a;
+    --surface-3: #1f1f25;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --border-hover: rgba(255, 255, 255, 0.28);
+
+    --text-1: #fafafa;
+    --text-2: #a1a1aa;
+    --text-3: #71717a;
+
+    --accent: #ffffff;
+    --accent-fg: #09090b;
+    --accent-soft: rgba(255, 255, 255, 0.06);
+
+    --ok: #22c55e;
+    --ok-soft: rgba(34, 197, 94, 0.12);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.12);
+    --bad: #ef4444;
+    --bad-soft: rgba(239, 68, 68, 0.12);
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border);
+    --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.75), 0 0 0 1px var(--border-strong);
+  }
+
+  body.light {
+    --bg: #fafafa;
+    --bg-subtle: #f4f4f5;
+    --surface: #ffffff;
+    --surface-2: #f4f4f5;
+    --surface-3: #e4e4e7;
+    --border: rgba(0, 0, 0, 0.08);
+    --border-strong: rgba(0, 0, 0, 0.14);
+    --border-hover: rgba(0, 0, 0, 0.28);
+
+    --text-1: #09090b;
+    --text-2: #52525b;
+    --text-3: #71717a;
+
+    --accent: #09090b;
+    --accent-fg: #ffffff;
+    --accent-soft: rgba(0, 0, 0, 0.05);
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.06), 0 0 0 1px var(--border);
+    --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.09), 0 0 0 1px var(--border-strong);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255, 255, 255, 0.06), transparent),
+      linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 100% 100%, 48px 48px, 48px 48px;
+    color: var(--text-1);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+
+  body.light {
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0, 0, 0, 0.04), transparent),
+      linear-gradient(to right, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+  }
+
+  .hidden { display: none !important; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .anim-in { animation: fadeUp 0.24s var(--ease) both; }
+
+  .icon {
+    width: 15px; height: 15px; flex-shrink: 0;
+    stroke: currentColor; stroke-width: 1.75; fill: none;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  /* Brand Logo */
+  .brand {
+    display: inline-flex; align-items: center; gap: 9px;
+    font-weight: 600; font-size: 14px; letter-spacing: -0.02em; color: var(--text-1);
+    user-select: none;
+  }
+  .brand-badge {
+    width: 26px; height: 26px; border-radius: 7px;
+    background: var(--accent); color: var(--accent-fg);
+    display: grid; place-items: center; flex-shrink: 0;
+    box-shadow: 0 0 0 1px var(--border-strong);
+  }
+  .brand-badge svg { width: 15px; height: 15px; }
+
+  /* Buttons */
+  .btn {
+    height: 34px; padding: 0 13px; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: var(--surface-2);
+    color: var(--text-1); font-family: inherit; font-size: 12.5px; font-weight: 500;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer; white-space: nowrap; user-select: none;
+    transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease), transform 0.12s var(--ease), opacity 0.15s ease;
+  }
+  .btn:hover:not(:disabled) { background: var(--surface-3); border-color: var(--border-hover); }
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.ghost { background: transparent; border-color: var(--border); }
+  .btn.ghost:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--border-strong); }
+  .btn.primary {
+    background: var(--accent); color: var(--accent-fg);
+    border-color: transparent; font-weight: 600;
+  }
+  .btn.primary:hover:not(:disabled) { opacity: 0.88; }
+  .btn.sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 7px; }
+  .btn.pill { border-radius: 999px; }
+  .btn.danger { color: var(--bad); border-color: rgba(239, 68, 68, 0.28); background: transparent; }
+  .btn.danger:hover:not(:disabled) { background: var(--bad-soft); border-color: rgba(239, 68, 68, 0.5); }
+
+  /* Inputs & Switches */
+  .input-wrap { position: relative; display: flex; align-items: center; }
+  .input {
+    width: 100%; height: 36px; padding: 0 12px; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: var(--bg-subtle);
+    color: var(--text-1); font-family: inherit; font-size: 13px; outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .input:focus { border-color: var(--border-hover); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .input.mono { font-family: var(--font-mono); font-size: 12px; }
+  .input.with-eye { padding-right: 36px; }
+  .eye-btn {
+    position: absolute; right: 6px; width: 26px; height: 26px;
+    border-radius: 6px; border: none; background: transparent;
+    color: var(--text-2); display: grid; place-items: center; cursor: pointer;
+  }
+  .eye-btn:hover { background: var(--surface-3); color: var(--text-1); }
+
+  .switch {
+    position: relative; width: 36px; height: 20px; border-radius: 999px;
+    background: var(--surface-3); border: 1px solid var(--border-strong);
+    cursor: pointer; transition: background-color 0.18s ease, border-color 0.18s ease; flex-shrink: 0;
+  }
+  .switch.on { background: var(--ok); border-color: var(--ok); }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px;
+    width: 14px; height: 14px; border-radius: 50%; background: #fff;
+    transition: transform 0.18s var(--ease);
+  }
+  .switch.on::after { transform: translateX(16px); }
+
+  /* Tags */
+  .tag {
+    font-family: var(--font-mono); font-size: 10.5px; line-height: 1;
+    padding: 4px 7px; border-radius: 6px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text-2); white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .tag.ok { background: var(--ok-soft); border-color: rgba(34, 197, 94, 0.2); color: var(--ok); }
+  .tag.bad { background: var(--bad-soft); border-color: rgba(239, 68, 68, 0.2); color: var(--bad); }
+  .tag.warn { background: var(--warn-soft); border-color: rgba(245, 158, 11, 0.2); color: var(--warn); }
+  .tag.active { background: var(--accent); border-color: transparent; color: var(--accent-fg); font-weight: 600; }
+
+  /* Auth & Setup Stage */
+  .center-stage {
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 24px 16px;
+  }
+  .auth-card {
+    width: 100%; max-width: 390px;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lg); border-radius: 14px; padding: 26px;
+  }
+  .auth-card.wide { max-width: 680px; }
+  .auth-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--border);
+  }
+  .form-title { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 4px; }
+  .form-sub { font-size: 12.5px; color: var(--text-2); margin-bottom: 18px; }
+  .field { margin-bottom: 14px; }
+  .field-label { display: block; font-size: 12px; font-weight: 500; color: var(--text-2); margin-bottom: 6px; }
+
+  .stepper { display: flex; gap: 6px; margin-bottom: 20px; }
+  .step-bar { flex: 1; height: 2px; border-radius: 2px; background: var(--surface-3); transition: background 0.2s ease; }
+  .step-bar.done { background: var(--ok); }
+  .step-bar.active { background: var(--accent); }
+  .prov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 8px; }
+  .prov-card {
+    background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; cursor: pointer; display: flex; flex-direction: column; gap: 6px;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .prov-card:hover { background: var(--surface-2); border-color: var(--border-strong); }
+  .prov-card.enabled { border-color: var(--border-hover); background: var(--surface-2); }
+
+  /* App Shell */
+  .app-shell {
+    display: grid; grid-template-columns: 224px 1fr;
+    min-height: 100vh; max-width: 1560px; margin: 0 auto;
+  }
+
+  .sidebar {
+    background: rgba(9, 9, 11, 0.85);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border-right: 1px solid var(--border);
+    padding: 18px 12px; display: flex; flex-direction: column; justify-content: space-between;
+    position: sticky; top: 0; height: 100vh;
+  }
+  body.light .sidebar { background: rgba(255, 255, 255, 0.85); }
+
+  .sidebar-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 2px 8px 18px; margin-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+  .nav-group { display: flex; flex-direction: column; gap: 2px; }
+  .nav-btn {
+    width: 100%; height: 34px; padding: 0 10px; border-radius: 8px;
+    border: 1px solid transparent; background: transparent;
+    color: var(--text-2); font-family: inherit; font-size: 13px; font-weight: 500;
+    display: flex; align-items: center; gap: 9px; cursor: pointer; text-align: left;
+    transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  }
+  .nav-btn:hover { background: var(--accent-soft); color: var(--text-1); }
+  .nav-btn.active {
+    background: var(--surface-2); border-color: var(--border-strong); color: var(--text-1);
+  }
+  .nav-count {
+    margin-left: auto; font-family: var(--font-mono); font-size: 11px;
+    padding: 1px 6px; border-radius: 5px; background: var(--surface-3); color: var(--text-2);
+  }
+
+  .sidebar-foot {
+    border-top: 1px solid var(--border); padding-top: 12px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .claude-pill {
+    display: flex; align-items: center; gap: 9px; padding: 9px 10px;
+    border-radius: 9px; background: var(--surface); border: 1px solid var(--border);
+    cursor: pointer; transition: border-color 0.15s ease;
+  }
+  .claude-pill:hover { border-color: var(--border-strong); }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex-shrink: 0; }
+  .status-dot.warn { background: var(--warn); }
+  .status-dot.off { background: var(--text-3); }
+
+  /* Main Workspace */
+  .main { padding: 24px 30px; min-width: 0; }
+
+  .top-header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 14px; margin-bottom: 18px; flex-wrap: wrap;
+  }
+  .page-title { font-size: 20px; font-weight: 600; letter-spacing: -0.025em; }
+  .route-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 5px 10px; border-radius: 8px;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    font-family: var(--font-mono); font-size: 11.5px; color: var(--text-2);
+    cursor: pointer; transition: border-color 0.15s ease;
+  }
+  .route-pill:hover { border-color: var(--border-hover); color: var(--text-1); }
+
+  /* Provider Strip */
+  .provider-strip {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px;
+  }
+  .prov-chip {
+    height: 34px; padding: 0 11px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text-2); font-family: inherit; font-size: 12.5px; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+    transition: all 0.15s var(--ease);
+  }
+  .prov-chip:hover { background: var(--surface-2); color: var(--text-1); border-color: var(--border-strong); }
+  .prov-chip.selected {
+    background: var(--accent); color: var(--accent-fg);
+    border-color: transparent; font-weight: 600;
+  }
+  .prov-chip.selected .tag {
+    background: rgba(127, 127, 127, 0.22); color: var(--accent-fg); border-color: transparent;
+  }
+  .prov-chip.unconfigured { opacity: 0.65; }
+  .prov-chip.unconfigured:hover, .prov-chip.unconfigured.selected { opacity: 1; }
+
+  .prov-logo {
+    width: 18px; height: 18px; border-radius: 5px; background: #ffffff; padding: 1.5px;
+    display: inline-grid; place-items: center; overflow: hidden; flex-shrink: 0;
+  }
+  .prov-logo svg { width: 13px; height: 13px; display: block; color: #09090b; }
+  .prov-logo img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 3px; }
+
+  /* Toolbar */
+  .toolbar-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    flex-wrap: wrap; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+  }
+  .segmented {
+    display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px;
+    background: var(--surface); border: 1px solid var(--border);
+  }
+  .seg-btn {
+    height: 28px; padding: 0 12px; border-radius: 6px; border: none;
+    background: transparent; color: var(--text-2); font-family: inherit; font-size: 12px; font-weight: 500;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: color 0.14s ease, background-color 0.14s ease;
+  }
+  .seg-btn:hover { color: var(--text-1); }
+  .seg-btn.active { background: var(--surface-3); color: var(--text-1); }
+
+  /* Models Grid */
+  .models-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 10px;
+  }
+  .model-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 13px 14px; text-align: left; color: var(--text-1); cursor: pointer;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    transition: border-color 0.15s var(--ease), background-color 0.15s var(--ease), transform 0.15s var(--ease);
+  }
+  .model-card:hover {
+    background: var(--surface-2); border-color: var(--border-strong); transform: translateY(-1px);
+  }
+  .model-card.selected {
+    border-color: var(--border-hover); background: var(--surface-2);
+    box-shadow: 0 0 0 1px var(--border-hover);
+  }
+  .model-claude-id {
+    font-family: var(--font-mono); font-size: 11px; color: var(--text-3);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  /* Empty / Connect Provider Card */
+  .connect-empty {
+    background: var(--surface); border: 1px dashed var(--border-strong);
+    border-radius: 12px; padding: 36px 24px; max-width: 520px; margin: 18px auto;
+    text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .connect-empty-icon {
+    width: 42px; height: 42px; border-radius: 10px;
+    background: var(--surface-2); border: 1px solid var(--border-strong);
+    display: grid; place-items: center; color: var(--text-1);
+  }
+  .connect-empty-icon svg { width: 22px; height: 22px; }
+
+  /* Keys */
+  .key-row {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px;
+  }
+  .key-row.primary-key { border-color: var(--border-hover); background: var(--surface-2); }
+
+  /* Chat */
+  .chat-shell {
+    display: flex; flex-direction: column;
+    height: calc(100vh - 76px); min-height: 520px;
+    border: 1px solid var(--border-strong); border-radius: 12px; background: var(--surface); overflow: hidden;
+  }
+  .chat-toolbar {
+    padding: 10px 14px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .picker-wrap { position: relative; }
+  .picker-trigger {
+    height: 32px; padding: 0 11px; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: var(--surface-2);
+    color: var(--text-1); font-family: inherit; font-size: 12.5px; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  }
+  .picker-trigger:hover { border-color: var(--border-hover); }
+  .picker-menu {
+    position: absolute; top: calc(100% + 6px); left: 0; z-index: 40;
+    width: 340px; max-width: 90vw; background: var(--surface-2);
+    border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg);
+    border-radius: 10px; padding: 8px; animation: fadeUp 0.16s var(--ease) both;
+  }
+  .picker-list { max-height: 290px; overflow-y: auto; margin-top: 6px; display: flex; flex-direction: column; gap: 2px; }
+  .picker-item {
+    width: 100%; padding: 8px 10px; border-radius: 7px; border: none; background: transparent;
+    color: var(--text-1); text-align: left; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: inherit; font-size: 12.5px;
+  }
+  .picker-item:hover { background: var(--surface-3); }
+  .picker-item.active { background: var(--accent); color: var(--accent-fg); }
+
+  .chat-messages { flex: 1; overflow-y: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px; }
+  .chat-empty { margin: auto; text-align: center; max-width: 440px; padding: 20px; }
+  .prompt-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-top: 14px; }
+
+  .msg-row { display: flex; flex-direction: column; max-width: 82%; animation: fadeUp 0.18s var(--ease) both; }
+  .msg-row.user { align-self: flex-end; align-items: flex-end; }
+  .msg-row.assistant { align-self: flex-start; align-items: flex-start; }
+  .msg-bubble { padding: 10px 14px; border-radius: 12px; font-size: 13.5px; line-height: 1.6; word-break: break-word; }
+  .msg-row.user .msg-bubble { background: var(--accent); color: var(--accent-fg); border-bottom-right-radius: 4px; white-space: pre-wrap; }
+  .msg-row.assistant .msg-bubble { background: var(--surface-2); border: 1px solid var(--border); color: var(--text-1); border-bottom-left-radius: 4px; }
+  .msg-bubble.error-bubble { border-color: rgba(239, 68, 68, 0.4); background: var(--bad-soft); }
+  .msg-bubble p { margin-bottom: 8px; } .msg-bubble p:last-child { margin-bottom: 0; }
+  .msg-bubble ul { margin: 6px 0 8px 18px; }
+  .msg-bubble pre { margin: 8px 0; padding: 10px 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); font-family: var(--font-mono); font-size: 12px; overflow-x: auto; white-space: pre; }
+  .msg-bubble code { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border-radius: 4px; background: rgba(127,127,127,0.18); }
+  .msg-meta { display: flex; align-items: center; gap: 7px; margin-top: 4px; font-size: 11px; color: var(--text-3); font-family: var(--font-mono); }
+
+  .chat-composer { padding: 10px 14px; border-top: 1px solid var(--border); }
+  .chat-input-row { display: flex; gap: 8px; align-items: flex-end; }
+  .chat-textarea {
+    flex: 1; min-height: 38px; max-height: 140px; padding: 8px 12px;
+    border-radius: 9px; border: 1px solid var(--border-strong);
+    background: var(--bg-subtle); color: var(--text-1); font-family: inherit; font-size: 13.5px; resize: none; outline: none;
+  }
+  .chat-textarea:focus { border-color: var(--border-hover); }
+
+  /* Requests & Settings */
+  .debug-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 12px; align-items: start; }
+  .debug-feed, .debug-detail { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; max-height: 620px; overflow-y: auto; }
+  .debug-detail { padding: 16px; }
+  .debug-row { padding: 11px 14px; border-bottom: 1px solid var(--border); cursor: pointer; display: flex; flex-direction: column; gap: 5px; transition: background-color 0.12s ease; }
+  .debug-row:last-child { border-bottom: none; }
+  .debug-row:hover { background: var(--surface-2); }
+  .debug-row.selected { background: var(--surface-2); border-left: 2px solid var(--accent); }
+  .code-pane { font-family: var(--font-mono); font-size: 12px; line-height: 1.5; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow-y: auto; }
+  .settings-card { background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 18px; }
+
+  .toast-rack { position: fixed; top: 16px; right: 16px; z-index: 90; display: flex; flex-direction: column; gap: 7px; pointer-events: none; }
+  .toast-item {
+    pointer-events: auto; padding: 8px 13px; border-radius: 8px;
+    background: var(--surface-2); border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-md); font-size: 12px; font-weight: 500;
+    display: flex; align-items: center; gap: 8px; animation: fadeUp 0.18s var(--ease) both;
+  }
+  .modal-bg { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px); display: none; place-items: center; padding: 24px; }
+  .modal-bg.open { display: grid; }
+  .modal-box { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); border-radius: 12px; padding: 20px; }
+
+  @media (max-width: 920px) {
+    .app-shell { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    .main { padding: 16px; }
+    .debug-grid, .prov-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body class="dark">
+
+  <div class="toast-rack" id="toastRack"></div>
+
+  <!-- 1. AUTH VIEW -->
+  <div id="authView" class="center-stage hidden">
+    <div class="auth-card anim-in">
+      <div class="auth-header">
+        <div class="brand">
+          <div class="brand-badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3L21 19H3L12 3Z"/><circle cx="12" cy="14" r="2" fill="currentColor" stroke="none"/></svg>
+          </div>
+          <span>AgentAPI</span>
+        </div>
+        <span class="tag">v2.0</span>
+      </div>
+
+      <div id="registerBox" class="hidden">
+        <h1 class="form-title">Create workspace</h1>
+        <p class="form-sub">Set a local name and password to secure your gateway</p>
+        <div class="field">
+          <label class="field-label">Workspace name</label>
+          <input id="regName" class="input" placeholder="e.g. Iyad" autocomplete="name">
+        </div>
+        <div class="field">
+          <label class="field-label">Password</label>
+          <div class="input-wrap">
+            <input id="regPass" type="password" class="input with-eye" placeholder="Minimum 3 characters" onkeydown="if(event.key==='Enter') submitRegister()">
+            <button type="button" class="eye-btn" onclick="togglePassVisibility('regPass', this)" aria-label="Toggle password">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+          <span style="font-size:12px; color:var(--text-2);">Keep unlocked (skip password next time)</span>
+          <button type="button" class="switch" id="regRememberSwitch" onclick="this.classList.toggle('on')"></button>
+        </div>
+        <div id="regErr" style="color:var(--bad); font-size:12px; min-height:18px; margin-bottom:8px;"></div>
+        <button type="button" id="regBtn" class="btn primary" style="width:100%; height:38px;" onclick="submitRegister()">Create workspace</button>
+      </div>
+
+      <div id="loginBox" class="hidden">
+        <h1 id="loginDisplayName" class="form-title">Welcome back</h1>
+        <p class="form-sub">Enter your password to unlock the gateway</p>
+        <div class="field">
+          <label class="field-label">Password</label>
+          <div class="input-wrap">
+            <input id="loginPass" type="password" class="input with-eye" placeholder="Password" onkeydown="if(event.key==='Enter') submitLogin()">
+            <button type="button" class="eye-btn" onclick="togglePassVisibility('loginPass', this)" aria-label="Toggle password">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+          <span style="font-size:12px; color:var(--text-2);">Keep unlocked (skip password next time)</span>
+          <button type="button" class="switch" id="loginRememberSwitch" onclick="this.classList.toggle('on')"></button>
+        </div>
+        <div id="loginErr" style="color:var(--bad); font-size:12px; min-height:18px; margin-bottom:8px;"></div>
+        <button type="button" id="loginBtn" class="btn primary" style="width:100%; height:38px;" onclick="submitLogin()">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. SETUP WIZARD -->
+  <div id="setupView" class="center-stage hidden">
+    <div class="auth-card wide anim-in">
+      <div class="auth-header">
+        <div class="brand">
+          <div class="brand-badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3L21 19H3L12 3Z"/><circle cx="12" cy="14" r="2" fill="currentColor" stroke="none"/></svg>
+          </div>
+          <span>AgentAPI Setup</span>
+        </div>
+        <span class="tag" id="setupStepBadge">Step 1 of 3</span>
+      </div>
+      <div class="stepper"><div class="step-bar active" id="sp1"></div><div class="step-bar" id="sp2"></div><div class="step-bar" id="sp3"></div></div>
+
+      <div id="setupStep1">
+        <h1 class="form-title">Select providers</h1>
+        <p class="form-sub">Choose which AI providers you want to connect</p>
+        <div class="prov-grid" id="setupProvGrid"></div>
+        <div style="display:flex; justify-content:flex-end; margin-top:20px;"><button type="button" class="btn primary" onclick="goSetupStep(2)">Continue</button></div>
+      </div>
+
+      <div id="setupStep2" class="hidden">
+        <h1 class="form-title">Add API keys</h1>
+        <p class="form-sub">Only providers with keys will expose their live models</p>
+        <div class="segmented" id="setupKeyProvTabs" style="margin-bottom:14px; flex-wrap:wrap;"></div>
+        <div class="field">
+          <label class="field-label">Keys for <span id="setupKeyProvName">OpenRouter</span></label>
+          <textarea id="setupKeysText" class="input mono" style="height:90px; padding:10px 12px; resize:vertical;" placeholder="Paste one or more API keys..."></textarea>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span id="setupKeyStatus" style="font-size:12px; color:var(--ok);"></span>
+          <button type="button" class="btn ghost" onclick="setupAddKeys()">Save keys</button>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-top:20px;">
+          <button type="button" class="btn ghost" onclick="goSetupStep(1)">Back</button>
+          <button type="button" class="btn primary" onclick="goSetupStep(3)">Continue</button>
+        </div>
+      </div>
+
+      <div id="setupStep3" class="hidden">
+        <h1 class="form-title">Default Claude Code model</h1>
+        <p class="form-sub">Synced automatically to ~/.claude/settings.json</p>
+        <div class="segmented" id="setupModelProvTabs" style="margin-bottom:14px; flex-wrap:wrap;"></div>
+        <div class="field"><label class="field-label">Model</label><select id="setupModelSelect" class="input mono"></select></div>
+        <div style="display:flex; justify-content:space-between; margin-top:20px;">
+          <button type="button" class="btn ghost" onclick="goSetupStep(2)">Back</button>
+          <button type="button" class="btn primary" onclick="finishSetup()">Finish setup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. WORKSTATION -->
+  <div id="appView" class="hidden">
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div>
+          <div class="sidebar-head">
+            <div class="brand">
+              <div class="brand-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3L21 19H3L12 3Z"/><circle cx="12" cy="14" r="2" fill="currentColor" stroke="none"/></svg>
+              </div>
+              <span>AgentAPI</span>
+            </div>
+            <span class="tag">8787</span>
+          </div>
+
+          <div class="nav-group">
+            <button type="button" class="nav-btn active" data-tab="gateway" onclick="switchTab('gateway')">
+              <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+              <span>Providers</span>
+            </button>
+            <button type="button" class="nav-btn" data-tab="chat" onclick="switchTab('chat')">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span>Playground</span>
+            </button>
+            <button type="button" class="nav-btn" data-tab="requests" onclick="switchTab('requests')">
+              <svg class="icon" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              <span>Requests</span>
+              <span class="nav-count" id="debugCountBadge">0</span>
+            </button>
+            <button type="button" class="nav-btn" data-tab="settings" onclick="switchTab('settings')">
+              <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span>Settings</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sidebar-foot">
+          <div class="claude-pill" onclick="switchTab('settings')">
+            <span class="status-dot" id="sideClaudeDot"></span>
+            <div style="min-width:0;">
+              <div style="font-weight:600; font-size:11.5px; line-height:1.2;">Claude Code</div>
+              <div id="sideClaudeText" style="font-size:11px; color:var(--text-3); font-family:var(--font-mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Linked</div>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; padding:0 4px;">
+            <span id="sideUserLine" style="font-size:12px; color:var(--text-2); font-weight:500;">Workspace</span>
+            <button type="button" class="btn sm ghost" onclick="logoutUI()">Lock</button>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <!-- TAB 1: PROVIDERS -->
+        <section id="tab-gateway" class="anim-in">
+          <div class="top-header">
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+              <h1 class="page-title">Providers</h1>
+              <button type="button" class="route-pill" onclick="copyActiveSlashModel()" title="Copy Claude Code /model command">
+                <span class="status-dot"></span>
+                <span id="sigRoute">/model openrouter/free</span>
+              </button>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn ghost sm" onclick="refreshCurrentProvider()">Sync live models</button>
+              <button type="button" class="btn primary sm" id="pingBtn" onclick="pingActiveModel()">Test route</button>
+            </div>
+          </div>
+
+          <div id="pingBox" class="hidden" style="padding:10px 13px; border-radius:8px; background:var(--surface); border:1px solid var(--border-strong); margin-bottom:14px; font-family:var(--font-mono); font-size:12px;"></div>
+
+          <div class="provider-strip" id="providerDock"></div>
+
+          <div class="toolbar-row">
+            <div class="segmented" id="provSubTabs">
+              <button type="button" class="seg-btn active" data-sub="models" onclick="switchProviderSubTab('models')">
+                <span>Models</span><span class="tag" id="subModelsCount">0</span>
+              </button>
+              <button type="button" class="seg-btn" data-sub="keys" onclick="switchProviderSubTab('keys')">
+                <span>API Keys</span><span class="tag" id="subKeysCount">0</span>
+              </button>
+              <button type="button" class="seg-btn" data-sub="config" onclick="switchProviderSubTab('config')">
+                <span>Endpoint</span>
+              </button>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:8px; flex:1; max-width:340px;">
+              <input id="modelSearch" class="input mono" style="height:33px;" placeholder="Filter models..." oninput="STATE.modelsPage=1; renderModelsGrid()">
+            </div>
+          </div>
+
+          <div id="sub-models">
+            <!-- Dedicated Ollama Local Manager (shown when Ollama Local is selected) -->
+            <div id="ollamaPanel" class="hidden" style="margin-bottom:14px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:12px 14px; border-radius:10px; background:var(--surface); border:1px solid var(--border); margin-bottom:12px;">
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <span class="status-dot" id="ollamaRunDot"></span>
+                  <span style="font-weight:600; font-size:13px;" id="ollamaRunText">Checking Ollama...</span>
+                  <span class="tag" id="ollamaCliTag">CLI</span>
+                  <span class="tag" id="ollamaRootTag">127.0.0.1:11434</span>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn primary sm hidden" id="ollamaStartBtn" onclick="startOllamaDaemon()">Start Ollama</button>
+                  <button type="button" class="btn ghost sm" onclick="loadOllamaStatus(true)">Refresh</button>
+                </div>
+              </div>
+
+              <div style="padding:12px 14px; border-radius:10px; background:var(--surface); border:1px solid var(--border); margin-bottom:12px;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <input id="ollamaPullInput" class="input mono" style="flex:1; min-width:220px; height:34px;" placeholder="Pull model (e.g. llama3.2, qwen2.5-coder:7b, deepseek-r1:8b)" onkeydown="if(event.key==='Enter') pullOllamaModel()">
+                  <button type="button" class="btn primary sm" id="ollamaPullBtn" style="height:34px;" onclick="pullOllamaModel()">Pull model</button>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:8px;">
+                  <span style="font-size:11px; color:var(--text-3);">Quick pull:</span>
+                  <button type="button" class="btn ghost sm" style="height:23px; font-size:11px;" onclick="quickPullOllama('llama3.2')">llama3.2</button>
+                  <button type="button" class="btn ghost sm" style="height:23px; font-size:11px;" onclick="quickPullOllama('qwen2.5-coder:7b')">qwen2.5-coder:7b</button>
+                  <button type="button" class="btn ghost sm" style="height:23px; font-size:11px;" onclick="quickPullOllama('deepseek-r1:8b')">deepseek-r1:8b</button>
+                  <button type="button" class="btn ghost sm" style="height:23px; font-size:11px;" onclick="quickPullOllama('gemma3:4b')">gemma3:4b</button>
+                </div>
+                <div id="ollamaPullProgress" class="hidden" style="margin-top:10px;">
+                  <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:11.5px; color:var(--text-2); margin-bottom:5px;">
+                    <span id="ollamaPullStatusText">Starting...</span>
+                    <span id="ollamaPullPct">0%</span>
+                  </div>
+                  <div style="height:4px; border-radius:999px; background:var(--surface-3); overflow:hidden;">
+                    <div id="ollamaPullBar" style="height:100%; width:0%; background:var(--accent); transition:width 0.15s ease;"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="ollamaModelsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+
+            <div class="models-grid" id="modelsGrid"></div>
+            <div id="modelsPagination" class="hidden" style="display:flex; align-items:center; justify-content:space-between; margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+              <span id="modelsPageInfo" style="font-family:var(--font-mono); font-size:12px; color:var(--text-2);"></span>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn ghost sm" id="modelsPrevBtn" onclick="changeModelsPage(-1)">Prev</button>
+                <button type="button" class="btn ghost sm" id="modelsNextBtn" onclick="changeModelsPage(1)">Next</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="sub-keys" class="hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+              <div style="display:flex; gap:8px; flex:1; min-width:250px;">
+                <input id="addKeyLabel" class="input" style="max-width:140px; height:34px;" placeholder="Label">
+                <input id="addKeyInput" class="input mono" style="height:34px;" placeholder="Paste API key(s)..." onkeydown="if(event.key==='Enter') addKeysUI()">
+                <button type="button" class="btn primary sm" style="height:34px;" onclick="addKeysUI()">Add key</button>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn ghost sm" onclick="rotateKeyUI()">Rotate</button>
+                <button type="button" class="btn ghost sm" onclick="resetCooldownsUI()">Reset</button>
+                <button type="button" class="btn ghost sm" onclick="loadKeysForProvider(true)">Verify</button>
+              </div>
+            </div>
+            <div id="keysToast" style="font-size:12px; color:var(--text-2); min-height:16px; margin-bottom:6px;"></div>
+            <div id="keysList"></div>
+          </div>
+
+          <div id="sub-config" class="hidden">
+            <div style="max-width:480px; display:flex; flex-direction:column; gap:12px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-radius:10px; background:var(--surface); border:1px solid var(--border);">
+                <div>
+                  <div style="font-weight:500;">Enable provider</div>
+                  <div style="font-size:12px; color:var(--text-2);" id="detailProvDesc">Allow routing through this provider</div>
+                </div>
+                <button type="button" class="switch" id="configProvToggle" onclick="toggleCurrentProviderEnabled()"></button>
+              </div>
+              <div class="field" style="margin:0;">
+                <label class="field-label">Base URL</label>
+                <input id="configBaseUrl" class="input mono" placeholder="https://...">
+              </div>
+              <div><button type="button" class="btn primary sm" onclick="saveProviderConfig()">Save endpoint</button></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: PLAYGROUND -->
+        <section id="tab-chat" class="hidden anim-in">
+          <div class="chat-shell">
+            <div class="chat-toolbar">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div class="picker-wrap">
+                  <button type="button" class="picker-trigger" onclick="togglePicker('prov')">
+                    <span id="chatProvBtnLogo" class="prov-logo"></span>
+                    <span id="chatProvBtnLabel">OpenRouter</span>
+                    <svg class="icon" style="width:12px;height:12px;opacity:0.6;" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                  <div class="picker-menu hidden" id="chatProvMenu" style="width:230px;"><div class="picker-list" id="chatProvList"></div></div>
+                </div>
+
+                <div class="picker-wrap">
+                  <button type="button" class="picker-trigger" onclick="togglePicker('model')">
+                    <span class="mono" id="chatModelBtnLabel" style="max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Select model</span>
+                    <svg class="icon" style="width:12px;height:12px;opacity:0.6;" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                  <div class="picker-menu hidden" id="chatModelMenu">
+                    <input id="chatModelSearch" class="input mono" style="height:32px;" placeholder="Search models..." oninput="renderChatModelPicker()">
+                    <div class="picker-list" id="chatModelList"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex; align-items:center; gap:8px;">
+                <label style="display:flex; align-items:center; gap:5px; font-size:12px; color:var(--text-2); cursor:pointer;">
+                  <input type="checkbox" id="chatStreamToggle" checked><span>Stream</span>
+                </label>
+                <button type="button" class="btn sm ghost" onclick="toggleChatSystemDrawer()">System</button>
+                <button type="button" class="btn sm ghost" onclick="setChatModelAsClaudeDefault()">Set Claude default</button>
+                <button type="button" class="btn sm danger" onclick="clearChatMessages()">Clear</button>
+              </div>
+            </div>
+
+            <div id="chatSystemDrawer" class="hidden" style="padding:9px 14px; border-bottom:1px solid var(--border); background:var(--bg-subtle);">
+              <input id="chatSystemInput" class="input" style="height:33px;" placeholder="Optional system prompt...">
+            </div>
+
+            <div class="chat-messages" id="chatMessages"></div>
+
+            <div class="chat-composer">
+              <div class="chat-input-row">
+                <textarea id="chatInput" class="chat-textarea" rows="1" placeholder="Send a message..." onkeydown="handleChatKeydown(event)" oninput="autoGrowChatInput(this)"></textarea>
+                <button type="button" id="chatSendBtn" class="btn primary pill" style="height:38px; width:38px; padding:0;" onclick="sendChatMessage()" aria-label="Send">
+                  <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: REQUESTS -->
+        <section id="tab-requests" class="hidden anim-in">
+          <div class="top-header">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <h1 class="page-title">Requests</h1>
+              <span class="tag" id="statReqs">0 total</span>
+              <span class="tag ok" id="statSuccessRate">—</span>
+              <span class="tag" id="statAvgLatency">—</span>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn ghost sm" onclick="loadDebugLogs()">Refresh</button>
+              <button type="button" class="btn danger sm" onclick="clearDebugLogs()">Clear</button>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+            <select id="debugSourceFilter" class="input" style="max-width:140px; height:33px;" onchange="renderDebugList()">
+              <option value="all">All sources</option>
+              <option value="claude">Claude Code</option>
+              <option value="playground">Playground</option>
+              <option value="ping">Health Ping</option>
+            </select>
+            <select id="debugProvFilter" class="input" style="max-width:170px; height:33px;" onchange="renderDebugList()">
+              <option value="all">All providers</option>
+            </select>
+            <input id="debugSearch" class="input mono" style="flex:1; min-width:200px; height:33px;" placeholder="Filter by model or status..." oninput="renderDebugList()">
+          </div>
+
+          <div class="debug-grid">
+            <div class="debug-feed" id="debugList"></div>
+            <div class="debug-detail" id="debugInspector">
+              <div style="color:var(--text-3); text-align:center; padding:60px 16px;">Select a request to inspect</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: SETTINGS -->
+        <section id="tab-settings" class="hidden anim-in">
+          <div class="top-header"><h1 class="page-title">Settings</h1></div>
+
+          <div style="display:grid; grid-template-columns: 1.35fr 1fr; gap:14px; align-items:start;">
+            <div class="settings-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <div>
+                  <div style="font-size:14px; font-weight:600;">Claude Code Integration</div>
+                  <div style="font-size:12px; color:var(--text-2);">Syncs ~/.claude/settings.json and routes /model provider/model</div>
+                </div>
+                <span class="tag ok" id="settingsClaudeBadge">Linked</span>
+              </div>
+
+              <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border-radius:8px; background:var(--bg-subtle); border:1px solid var(--border); margin:12px 0;">
+                <span style="font-size:12.5px; font-weight:500;">Auto-sync on model change</span>
+                <button type="button" class="switch on" id="autoSyncSwitch" onclick="toggleAutoSyncClaude()"></button>
+              </div>
+
+              <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+                <button type="button" class="btn primary sm" onclick="syncClaudeUI()">Sync now</button>
+                <button type="button" class="btn ghost sm" onclick="copyText('claude', 'Copied: claude')">Copy claude cmd</button>
+                <button type="button" class="btn ghost sm" onclick="copyActiveSlashModel()">Copy /model cmd</button>
+              </div>
+
+              <pre class="code-pane" id="claudeSettingsPreview" style="max-height:240px;">Loading...</pre>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div class="settings-card">
+                <div style="font-size:14px; font-weight:600; margin-bottom:4px;">Appearance</div>
+                <p style="font-size:12px; color:var(--text-2); margin-bottom:10px;">Switch between dark and light surface</p>
+                <button type="button" class="btn ghost sm" id="themeToggleBtn" onclick="toggleTheme()">Light mode</button>
+              </div>
+
+              <div class="settings-card">
+                <div style="font-size:14px; font-weight:600; margin-bottom:4px;">Workspace</div>
+                <p style="font-size:12px; color:var(--text-2); margin-bottom:10px;">Re-run setup wizard or lock session</p>
+                <div style="display:flex; align-items:center; justify-content:space-between; padding:9px 11px; border-radius:8px; background:var(--surface-2); border:1px solid var(--border); margin-bottom:10px;">
+                  <span style="font-size:12px; font-weight:500;">Stay unlocked (no password)</span>
+                  <button type="button" class="switch" id="settingsRememberSwitch" onclick="toggleRememberSetting()"></button>
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button type="button" class="btn ghost sm" onclick="openSetupFromSettings()">Setup wizard</button>
+                  <button type="button" class="btn danger sm" onclick="logoutUI()">Lock</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Edit Key Modal -->
+  <div class="modal-bg" id="editModal" onclick="if(event.target===this) closeEditModal()">
+    <div class="modal-box">
+      <div style="font-size:15px; font-weight:600; margin-bottom:14px;">Edit API key</div>
+      <div class="field"><label class="field-label">Label</label><input id="editKeyLabel" class="input"></div>
+      <div class="field"><label class="field-label">Key</label><input id="editKeyVal" class="input mono"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+        <button type="button" class="btn ghost sm" onclick="closeEditModal()">Cancel</button>
+        <button type="button" class="btn primary sm" onclick="saveEditKey()">Save</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+let SESSION_TOKEN = localStorage.getItem("ag_session_token") || null;
+
+const STATE = {
+  auth: null,
+  providers: [],
+  activeProvider: "openrouter",
+  activeModel: "openrouter/free",
+  autoSyncClaude: true,
+  selectedProvider: "openrouter",
+  subTab: "models",
+  modelsPage: 1,
+  modelsPerPage: 18,
+  modelsByProvider: {},
+  allConfiguredModels: [],
+  keys: [],
+  debugLogs: [],
+  selectedDebugId: null,
+  setupKeyProvider: "openrouter",
+  setupModelProvider: "openrouter",
+  editIdx: -1,
+  chatProvider: "openrouter",
+  chatModel: "",
+  chatHistory: [],
+  chatSessionId: "sess_" + Math.random().toString(36).slice(2, 10),
+  chatStreaming: false,
+  totalRequests: 0,
+};
+
+function toast(msg, kind = "ok") {
+  const rack = document.getElementById("toastRack");
+  const item = document.createElement("div");
+  item.className = "toast-item";
+  const c = kind === "bad" ? "var(--bad)" : (kind === "warn" ? "var(--warn)" : "var(--ok)");
+  item.innerHTML = `<span style="width:6px;height:6px;border-radius:50%;background:${c};flex-shrink:0;"></span><span>${escapeHtml(msg)}</span>`;
+  rack.appendChild(item);
+  setTimeout(() => { item.style.opacity = "0"; setTimeout(() => item.remove(), 180); }, 2400);
+}
+function copyText(txt, msg = "Copied") { navigator.clipboard.writeText(txt).then(() => toast(msg)); }
+function escapeHtml(str) { return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+function formatClaudeId(pid, mid) {
+  if (!mid) return pid;
+  if (pid === "openrouter" && mid === "openrouter/free") return "openrouter/free";
+  if (mid.startsWith(pid + "/")) return mid;
+  return `${pid}/${mid}`;
+}
+
+function copyActiveSlashModel() {
+  const cmd = `/model ${formatClaudeId(STATE.activeProvider, STATE.activeModel)}`;
+  copyText(cmd, `Copied: ${cmd}`);
+}
+
+function getProviderLogoHtml(pid) {
+  const map = {
+    all: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>`,
+    v0: `<img src="/logos/v0.png" alt="Vercel v0">`,
+    anthropic: `<img src="/logos/anthropic.jpg" alt="Anthropic">`,
+    openai: `<img src="/logos/openai.png" alt="OpenAI">`,
+    gemini: `<img src="/logos/gemini.jpg" alt="Gemini">`,
+    openrouter: `<img src="/logos/openrouter.webp" alt="OpenRouter">`,
+    groq: `<img src="/logos/groq.webp" alt="Groq">`,
+    deepseek: `<img src="/logos/deepseek.png" alt="DeepSeek">`,
+    ollama: `<img src="/logos/ollama.png" alt="Ollama">`,
+    custom: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><circle cx="7" cy="7" r="1" fill="currentColor"/><circle cx="7" cy="17" r="1" fill="currentColor"/></svg>`,
+  };
+  return map[pid] || map.custom;
+}
+
+function togglePassVisibility(id, btn) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const show = el.type === "password";
+  el.type = show ? "text" : "password";
+  btn.innerHTML = show
+    ? `<svg class="icon" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`
+    : `<svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  el.focus();
+}
+
+function applyTheme() {
+  const t = localStorage.getItem("agentapi_theme") || "dark";
+  document.body.classList.toggle("light", t === "light");
+  document.body.classList.toggle("dark", t !== "light");
+  const btn = document.getElementById("themeToggleBtn");
+  if (btn) btn.textContent = t === "light" ? "Dark mode" : "Light mode";
+}
+applyTheme();
+function toggleTheme() {
+  localStorage.setItem("agentapi_theme", document.body.classList.contains("light") ? "dark" : "light");
+  applyTheme();
+}
+
+function authHeaders(extra = {}) {
+  const h = { "Content-Type": "application/json", ...extra };
+  if (SESSION_TOKEN) h["X-Gateway-Token"] = SESSION_TOKEN;
+  return h;
+}
+
+async function api(url, opts = {}) {
+  try {
+    const res = await fetch(url, { ...opts, headers: authHeaders(opts.headers || {}) });
+    if (res.status === 401 && !url.startsWith("/api/auth/")) {
+      SESSION_TOKEN = null;
+      await boot();
+      return null;
+    }
+    return await res.json();
+  } catch (e) {
+    toast("Network error", "bad");
+    return { error: e.message || "Network error" };
+  }
+}
+
+/* Auth */
+function saveSessionToken(token, remember) {
+  SESSION_TOKEN = token;
+  if (remember && token) localStorage.setItem("ag_session_token", token);
+  else localStorage.removeItem("ag_session_token");
+}
+async function submitRegister() {
+  const display_name = document.getElementById("regName").value.trim();
+  const password = document.getElementById("regPass").value;
+  const remember = document.getElementById("regRememberSwitch").classList.contains("on");
+  const errEl = document.getElementById("regErr"), btn = document.getElementById("regBtn");
+  errEl.textContent = ""; btn.disabled = true;
+  const res = await api("/api/auth/register", { method: "POST", body: JSON.stringify({ display_name, password, remember }) });
+  btn.disabled = false;
+  if (res.error) { errEl.textContent = res.error; return; }
+  saveSessionToken(res.token, remember);
+  boot();
+}
+async function submitLogin() {
+  const password = document.getElementById("loginPass").value;
+  const remember = document.getElementById("loginRememberSwitch").classList.contains("on");
+  const errEl = document.getElementById("loginErr"), btn = document.getElementById("loginBtn");
+  errEl.textContent = ""; btn.disabled = true;
+  const res = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ password, remember }) });
+  btn.disabled = false;
+  if (res.error) { errEl.textContent = res.error; return; }
+  saveSessionToken(res.token, remember);
+  document.getElementById("loginPass").value = "";
+  boot();
+}
+async function toggleRememberSetting() {
+  const sw = document.getElementById("settingsRememberSwitch");
+  const next = !sw.classList.contains("on");
+  const res = await api("/api/auth/remember", { method: "POST", body: JSON.stringify({ keep_unlocked: next }) });
+  if (res && res.ok) {
+    sw.classList.toggle("on", !!res.keep_unlocked);
+    saveSessionToken(SESSION_TOKEN, !!res.keep_unlocked);
+    toast(res.keep_unlocked ? "No password needed on refresh" : "Password required on refresh");
+  }
+}
+async function logoutUI() {
+  await api("/api/auth/logout", { method: "POST" });
+  saveSessionToken(null, false);
+  await boot();
+}
+
+/* Setup */
+function goSetupStep(step) {
+  [1, 2, 3].forEach(i => {
+    document.getElementById(`setupStep${i}`).classList.toggle("hidden", i !== step);
+    document.getElementById(`sp${i}`).classList.toggle("done", i < step);
+    document.getElementById(`sp${i}`).classList.toggle("active", i === step);
+  });
+  document.getElementById("setupStepBadge").textContent = `Step ${step} of 3`;
+  if (step === 2) renderSetupKeyTabs();
+  if (step === 3) renderSetupModelStep();
+}
+function renderSetupProviders() {
+  document.getElementById("setupProvGrid").innerHTML = STATE.providers.map(p => `
+    <div class="prov-card ${p.enabled ? "enabled" : ""}" onclick="toggleSetupProvider('${p.id}')">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; align-items:center; gap:7px;"><span class="prov-logo">${getProviderLogoHtml(p.id)}</span><span style="font-weight:600;">${escapeHtml(p.name)}</span></div>
+        <span class="tag ${p.enabled ? "active" : ""}">${p.enabled ? "On" : "Off"}</span>
+      </div>
+      <div style="font-size:11.5px; color:var(--text-2);">${escapeHtml(p.description)}</div>
+    </div>
+  `).join("");
+}
+async function toggleSetupProvider(pid) {
+  const p = STATE.providers.find(x => x.id === pid); if (!p) return;
+  p.enabled = !p.enabled; renderSetupProviders();
+  await api("/api/providers", { method: "POST", body: JSON.stringify({ provider_id: pid, enabled: p.enabled }) });
+}
+function renderSetupKeyTabs() {
+  const enabled = STATE.providers.filter(p => p.enabled), list = enabled.length ? enabled : STATE.providers;
+  if (!list.find(p => p.id === STATE.setupKeyProvider)) STATE.setupKeyProvider = list[0].id;
+  document.getElementById("setupKeyProvTabs").innerHTML = list.map(p => `
+    <button type="button" class="seg-btn ${p.id === STATE.setupKeyProvider ? "active" : ""}" onclick="STATE.setupKeyProvider='${p.id}'; renderSetupKeyTabs()">${escapeHtml(p.name)} <span class="tag">${p.key_count}</span></button>
+  `).join("");
+  const cur = list.find(p => p.id === STATE.setupKeyProvider);
+  document.getElementById("setupKeyProvName").textContent = cur ? cur.name : STATE.setupKeyProvider;
+}
+async function setupAddKeys() {
+  const raw = document.getElementById("setupKeysText").value.trim(); if (!raw) return;
+  const keys = raw.split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
+  const res = await api("/api/keys", { method: "POST", body: JSON.stringify({ provider: STATE.setupKeyProvider, action: "add", keys }) });
+  document.getElementById("setupKeysText").value = "";
+  document.getElementById("setupKeyStatus").textContent = `Saved ${res.added || 0} key(s)`;
+  await loadProvidersData(); renderSetupKeyTabs();
+}
+function isConfiguredProvider(p) {
+  return !!p && (p.key_count > 0 || ((p.id === "custom" || p.id === "ollama") && p.enabled));
+}
+
+async function renderSetupModelStep() {
+  const configured = STATE.providers.filter(isConfiguredProvider);
+  const list = configured.length ? configured : STATE.providers;
+  if (!list.find(p => p.id === STATE.setupModelProvider)) STATE.setupModelProvider = list[0].id;
+  document.getElementById("setupModelProvTabs").innerHTML = list.map(p => `
+    <button type="button" class="seg-btn ${p.id === STATE.setupModelProvider ? "active" : ""}" onclick="STATE.setupModelProvider='${p.id}'; renderSetupModelStep()">${escapeHtml(p.name)}</button>
+  `).join("");
+  const res = await api(`/api/models?provider=${STATE.setupModelProvider}`);
+  const models = (res && res.models) || [];
+  document.getElementById("setupModelSelect").innerHTML = models.length
+    ? models.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.claude_id || m.id)}</option>`).join("")
+    : `<option value="">No API key added for this provider</option>`;
+}
+async function finishSetup() {
+  const model = document.getElementById("setupModelSelect").value || "openrouter/free";
+  await api("/api/setup/complete", { method: "POST", body: JSON.stringify({ active_provider: STATE.setupModelProvider, active_model: model }) });
+  toast("Linked to Claude Code"); await boot();
+}
+function openSetupFromSettings() {
+  document.getElementById("appView").classList.add("hidden");
+  document.getElementById("setupView").classList.remove("hidden");
+  renderSetupProviders(); goSetupStep(1);
+}
+
+/* Navigation & Providers */
+function switchTab(tab) {
+  ["gateway", "chat", "requests", "settings"].forEach(t => {
+    const el = document.getElementById(`tab-${t}`);
+    el.classList.toggle("hidden", t !== tab);
+    if (t === tab) { el.classList.remove("anim-in"); void el.offsetWidth; el.classList.add("anim-in"); }
+  });
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  if (tab === "gateway") loadProviderDetail(false);
+  if (tab === "chat") initChatPickers();
+  if (tab === "requests") loadDebugLogs();
+  if (tab === "settings") loadClaudeSettingsView();
+}
+
+async function loadProvidersData() {
+  const res = await api("/api/providers");
+  if (!res || res.error) return;
+  STATE.providers = res.providers || [];
+  STATE.activeProvider = res.active_provider;
+  STATE.activeModel = res.active_model;
+  STATE.autoSyncClaude = res.auto_sync_claude !== false;
+  STATE.totalRequests = res.total_requests || 0;
+
+  document.getElementById("statReqs").textContent = `${STATE.totalRequests} total`;
+  document.getElementById("sigRoute").textContent = `/model ${formatClaudeId(STATE.activeProvider, STATE.activeModel)}`;
+
+  const sel = document.getElementById("debugProvFilter");
+  if (sel) {
+    const prev = sel.value || "all";
+    sel.innerHTML = `<option value="all">All providers</option>` +
+      STATE.providers.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join("");
+    sel.value = prev;
+  }
+}
+
+function renderProviderDock() {
+  const configuredCount = STATE.providers.filter(p => p.key_count > 0 || ((p.id === "custom" || p.id === "ollama") && p.enabled)).length;
+  const allChip = `
+    <button type="button" class="prov-chip ${STATE.selectedProvider === "__all__" ? "selected" : ""}" onclick="selectProvider('__all__')">
+      <span class="prov-logo">${getProviderLogoHtml("all")}</span>
+      <span>All Connected</span>
+      <span class="tag">${configuredCount}</span>
+    </button>
+  `;
+  const provChips = STATE.providers.map(p => {
+    const isSel = p.id === STATE.selectedProvider;
+    const isAct = p.id === STATE.activeProvider;
+    const isConf = p.key_count > 0 || ((p.id === "custom" || p.id === "ollama") && p.enabled);
+    return `
+      <button type="button" class="prov-chip ${isSel ? "selected" : ""} ${!isConf ? "unconfigured" : ""}" onclick="selectProvider('${p.id}')">
+        <span class="prov-logo">${getProviderLogoHtml(p.id)}</span>
+        <span>${escapeHtml(p.name)}</span>
+        ${isAct ? `<span class="status-dot"></span>` : (p.id === "ollama" ? `<span class="tag">Local</span>` : `<span class="tag">${p.key_count}</span>`)}
+      </button>
+    `;
+  }).join("");
+  document.getElementById("providerDock").innerHTML = allChip + provChips;
+}
+
+function selectProvider(pid) {
+  STATE.selectedProvider = pid;
+  STATE.modelsPage = 1;
+  if (pid === "__all__" && STATE.subTab !== "models") {
+    switchProviderSubTab("models");
+  }
+  loadProviderDetail(false);
+}
+
+function switchProviderSubTab(sub) {
+  if (STATE.selectedProvider === "__all__" && sub !== "models") return;
+  STATE.subTab = sub;
+  document.querySelectorAll("[data-sub]").forEach(b => b.classList.toggle("active", b.dataset.sub === sub));
+  ["models", "keys", "config"].forEach(s => document.getElementById(`sub-${s}`).classList.toggle("hidden", s !== sub));
+  document.getElementById("modelSearch").classList.toggle("hidden", sub !== "models");
+  if (sub === "keys") loadKeysForProvider(false);
+}
+
+async function refreshCurrentProvider() {
+  await loadProviderDetail(true);
+  toast("Synced live models from provider");
+}
+
+async function loadProviderDetail(forceModels) {
+  await loadProvidersData();
+  renderProviderDock();
+
+  const isAll = STATE.selectedProvider === "__all__";
+  const isOllama = STATE.selectedProvider === "ollama";
+  document.querySelectorAll('[data-sub="keys"]').forEach(el => {
+    el.classList.toggle("hidden", isAll || isOllama);
+  });
+  document.querySelectorAll('[data-sub="config"]').forEach(el => {
+    el.classList.toggle("hidden", isAll);
+  });
+  document.getElementById("ollamaPanel").classList.toggle("hidden", !isOllama);
+  document.getElementById("modelsGrid").classList.toggle("hidden", isOllama);
+  if (isOllama && STATE.subTab === "keys") switchProviderSubTab("models");
+
+  if (isAll) {
+    const res = await api(`/api/models/all?refresh=${forceModels ? 1 : 0}`);
+    STATE.allConfiguredModels = (res && res.models) || [];
+    document.getElementById("subModelsCount").textContent = STATE.allConfiguredModels.length;
+    renderModelsGrid();
+    return;
+  }
+
+  const p = STATE.providers.find(x => x.id === STATE.selectedProvider) || STATE.providers[0];
+  if (!p) return;
+  STATE.selectedProvider = p.id;
+
+  document.getElementById("detailProvDesc").textContent = p.description;
+  document.getElementById("subKeysCount").textContent = p.key_count;
+  document.getElementById("configProvToggle").classList.toggle("on", !!p.enabled);
+  document.getElementById("configBaseUrl").value = p.base_url || "";
+
+  if (isOllama) {
+    await loadOllamaStatus(forceModels);
+    return;
+  }
+
+  const mRes = await api(`/api/models?provider=${p.id}&refresh=${forceModels ? 1 : 0}`);
+  const models = (mRes && mRes.models) || [];
+  STATE.modelsByProvider[p.id] = models;
+  document.getElementById("subModelsCount").textContent = models.length;
+  renderModelsGrid();
+  if (STATE.subTab === "keys") await loadKeysForProvider(false);
+}
+
+async function quickConnectKey(pid) {
+  const inp = document.getElementById("inlineKeyInput");
+  if (!inp) return;
+  const raw = inp.value.trim();
+  if (!raw) return;
+  const keys = raw.split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
+  await api("/api/keys", { method: "POST", body: JSON.stringify({ provider: pid, action: "add", keys }) });
+  toast("API key saved. Fetching live models...");
+  delete STATE.modelsByProvider[pid];
+  await loadProviderDetail(true);
+}
+
+function changeModelsPage(delta) {
+  STATE.modelsPage = Math.max(1, STATE.modelsPage + delta);
+  renderModelsGrid();
+}
+
+function updateModelsPagination(total) {
+  const bar = document.getElementById("modelsPagination");
+  const pages = Math.max(1, Math.ceil(total / STATE.modelsPerPage));
+  if (total <= STATE.modelsPerPage) {
+    bar.classList.add("hidden");
+    return;
+  }
+  if (STATE.modelsPage > pages) STATE.modelsPage = pages;
+  bar.classList.remove("hidden");
+  const start = (STATE.modelsPage - 1) * STATE.modelsPerPage + 1;
+  const end = Math.min(total, STATE.modelsPage * STATE.modelsPerPage);
+  document.getElementById("modelsPageInfo").textContent = `${start}-${end} of ${total} models · Page ${STATE.modelsPage}/${pages}`;
+  document.getElementById("modelsPrevBtn").disabled = STATE.modelsPage <= 1;
+  document.getElementById("modelsNextBtn").disabled = STATE.modelsPage >= pages;
+}
+
+function renderModelsGrid() {
+  if (STATE.selectedProvider === "ollama") {
+    renderOllamaModelsList();
+    return;
+  }
+  const q = document.getElementById("modelSearch").value.trim().toLowerCase();
+  const grid = document.getElementById("modelsGrid");
+  const isAll = STATE.selectedProvider === "__all__";
+
+  if (isAll) {
+    const filtered = STATE.allConfiguredModels.filter(m =>
+      !q || m.id.toLowerCase().includes(q) || (m.claude_id || "").toLowerCase().includes(q) || (m.display_name || "").toLowerCase().includes(q) || (m.provider_name || "").toLowerCase().includes(q)
+    );
+    if (!filtered.length) {
+      updateModelsPagination(0);
+      grid.innerHTML = `<div style="grid-column:1/-1;"><div class="connect-empty"><div style="font-weight:600; font-size:15px;">No connected models</div><div style="color:var(--text-2); font-size:12.5px;">Select any provider above and add an API key to load its live models.</div></div></div>`;
+      return;
+    }
+    updateModelsPagination(filtered.length);
+    const slice = filtered.slice((STATE.modelsPage - 1) * STATE.modelsPerPage, STATE.modelsPage * STATE.modelsPerPage);
+    grid.innerHTML = slice.map(m => {
+      const isSel = m.provider === STATE.activeProvider && m.id === STATE.activeModel;
+      const claudeId = m.claude_id || formatClaudeId(m.provider, m.id);
+      return `
+        <button type="button" class="model-card ${isSel ? "selected" : ""}" onclick="selectActiveModel('${m.provider}', '${m.id.replace(/'/g, "\\'")}')">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+            <div style="display:flex; align-items:center; gap:7px; min-width:0;">
+              <span class="prov-logo">${getProviderLogoHtml(m.provider)}</span>
+              <span style="font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(m.display_name || m.id)}</span>
+            </div>
+            <span class="tag ${isSel ? "active" : ""}">${isSel ? "Active" : escapeHtml(m.badge || "Live")}</span>
+          </div>
+          <div class="model-claude-id">${escapeHtml(claudeId)}</div>
+        </button>
+      `;
+    }).join("");
+    return;
+  }
+
+  const p = STATE.providers.find(x => x.id === STATE.selectedProvider);
+  const all = STATE.modelsByProvider[STATE.selectedProvider] || [];
+  const hasKey = p && (p.key_count > 0 || (p.id === "custom" && p.enabled));
+
+  if (!hasKey) {
+    updateModelsPagination(0);
+    grid.innerHTML = `
+      <div style="grid-column:1/-1;">
+        <div class="connect-empty">
+          <div class="connect-empty-icon">${getProviderLogoHtml(p.id)}</div>
+          <div>
+            <div style="font-size:15px; font-weight:600; margin-bottom:4px;">Connect ${escapeHtml(p.name)}</div>
+            <div style="font-size:12.5px; color:var(--text-2);">${escapeHtml(p.description)}. Models are hidden until an API key is added.</div>
+          </div>
+          ${p.id === "custom" ? `
+            <button type="button" class="btn primary" onclick="toggleCurrentProviderEnabled()">Enable Local / Custom Endpoint</button>
+          ` : `
+            <div style="display:flex; gap:8px; width:100%; max-width:400px; margin-top:4px;">
+              <input id="inlineKeyInput" class="input mono" placeholder="${escapeHtml(p.key_prefix || 'Paste API key...')}" onkeydown="if(event.key==='Enter') quickConnectKey('${p.id}')">
+              <button type="button" class="btn primary" onclick="quickConnectKey('${p.id}')">Connect</button>
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const filtered = all.filter(m => !q || m.id.toLowerCase().includes(q) || (m.display_name || "").toLowerCase().includes(q));
+  if (!filtered.length) {
+    updateModelsPagination(0);
+    grid.innerHTML = `<div style="grid-column:1/-1; padding:36px; text-align:center; color:var(--text-3);">No matching models found</div>`;
+    return;
+  }
+
+  updateModelsPagination(filtered.length);
+  const slice = filtered.slice((STATE.modelsPage - 1) * STATE.modelsPerPage, STATE.modelsPage * STATE.modelsPerPage);
+  grid.innerHTML = slice.map(m => {
+    const isSel = STATE.selectedProvider === STATE.activeProvider && m.id === STATE.activeModel;
+    const title = m.display_name || m.id;
+    const claudeId = m.claude_id || formatClaudeId(STATE.selectedProvider, m.id);
+    return `
+      <button type="button" class="model-card ${isSel ? "selected" : ""}" onclick="selectActiveModel('${STATE.selectedProvider}', '${m.id.replace(/'/g, "\\'")}')">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <span style="font-size:13px; font-weight:600; word-break:break-word;">${escapeHtml(title)}</span>
+          <span class="tag ${isSel ? "active" : ""}">${isSel ? "Active" : escapeHtml(m.badge || "Live")}</span>
+        </div>
+        <div class="model-claude-id">${escapeHtml(claudeId)}</div>
+      </button>
+    `;
+  }).join("");
+}
+
+async function selectActiveModel(providerId, modelId) {
+  const res = await api("/api/state", { method: "POST", body: JSON.stringify({ active_provider: providerId, active_model: modelId }) });
+  if (res && res.ok) toast(`Active for Claude Code: ${formatClaudeId(providerId, modelId)}`);
+  await loadProvidersData();
+  renderProviderDock();
+  if (STATE.selectedProvider === "ollama") await loadOllamaStatus(false);
+  else renderModelsGrid();
+  loadClaudeSettingsView();
+}
+
+/* Ollama Local Manager */
+let OLLAMA_MODELS = [];
+
+async function loadOllamaStatus(showToast = false) {
+  const res = await api("/api/ollama/status");
+  if (!res || res.error) return;
+  const dot = document.getElementById("ollamaRunDot");
+  const txt = document.getElementById("ollamaRunText");
+  const cli = document.getElementById("ollamaCliTag");
+  const root = document.getElementById("ollamaRootTag");
+  const startBtn = document.getElementById("ollamaStartBtn");
+
+  cli.textContent = res.installed ? `CLI ${res.version || "installed"}` : "CLI not installed";
+  cli.className = `tag ${res.installed ? "ok" : "warn"}`;
+  root.textContent = (res.root_url || "http://127.0.0.1:11434").replace(/^https?:\/\//, "");
+
+  if (res.running) {
+    dot.className = "status-dot";
+    txt.textContent = "Ollama Running";
+    startBtn.classList.add("hidden");
+  } else {
+    dot.className = "status-dot warn";
+    txt.textContent = res.installed ? "Ollama Stopped" : "Ollama Not Installed";
+    startBtn.classList.toggle("hidden", !res.installed);
+  }
+
+  OLLAMA_MODELS = res.models || [];
+  document.getElementById("subModelsCount").textContent = OLLAMA_MODELS.length;
+  updateModelsPagination(0);
+  renderOllamaModelsList();
+  if (showToast) toast("Ollama status refreshed");
+}
+
+function renderOllamaModelsList() {
+  const box = document.getElementById("ollamaModelsList");
+  const q = (document.getElementById("modelSearch").value || "").trim().toLowerCase();
+  const filtered = OLLAMA_MODELS.filter(m => !q || m.name.toLowerCase().includes(q));
+
+  if (!filtered.length) {
+    box.innerHTML = `<div style="padding:28px; text-align:center; color:var(--text-3); background:var(--surface); border-radius:10px; border:1px solid var(--border);">No local Ollama models found. Pull one above to get started.</div>`;
+    return;
+  }
+
+  box.innerHTML = filtered.map(m => {
+    const isSel = STATE.activeProvider === "ollama" && STATE.activeModel === m.name;
+    return `
+      <div class="key-row ${isSel ? "primary-key" : ""}">
+        <div style="min-width:0;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-family:var(--font-mono); font-size:13px; font-weight:600;">${escapeHtml(m.name)}</span>
+            ${isSel ? `<span class="tag active">Active in Claude</span>` : ""}
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; margin-top:5px; flex-wrap:wrap;">
+            ${m.parameter_size ? `<span class="tag">${escapeHtml(m.parameter_size)}</span>` : ""}
+            ${m.quantization ? `<span class="tag">${escapeHtml(m.quantization)}</span>` : ""}
+            <span class="tag">${escapeHtml(m.size_human || "—")}</span>
+            <span class="tag">${Math.round((m.ctx || 32768) / 1000)}k ctx</span>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          ${isSel ? "" : `<button type="button" class="btn primary sm" onclick="selectActiveModel('ollama', '${m.name.replace(/'/g, "\\'")}')">Use with Claude</button>`}
+          <button type="button" class="btn ghost sm" onclick="openOllamaInChat('${m.name.replace(/'/g, "\\'")}')">Chat</button>
+          <button type="button" class="btn danger sm" onclick="deleteOllamaModelUI('${m.name.replace(/'/g, "\\'")}')">Delete</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function openOllamaInChat(modelName) {
+  STATE.chatProvider = "ollama";
+  STATE.chatModel = modelName;
+  switchTab("chat");
+}
+
+async function startOllamaDaemon() {
+  const btn = document.getElementById("ollamaStartBtn");
+  btn.disabled = true;
+  btn.textContent = "Starting...";
+  const res = await api("/api/ollama/serve", { method: "POST" });
+  btn.disabled = false;
+  btn.textContent = "Start Ollama";
+  if (res && res.ok && res.running) {
+    toast("Ollama started");
+    await loadOllamaStatus(false);
+  } else {
+    toast((res && res.error) || "Could not start Ollama", "bad");
+  }
+}
+
+function quickPullOllama(name) {
+  document.getElementById("ollamaPullInput").value = name;
+  pullOllamaModel();
+}
+
+async function pullOllamaModel() {
+  const inp = document.getElementById("ollamaPullInput");
+  const name = inp.value.trim();
+  if (!name) return;
+
+  const btn = document.getElementById("ollamaPullBtn");
+  const prog = document.getElementById("ollamaPullProgress");
+  const stTxt = document.getElementById("ollamaPullStatusText");
+  const pctTxt = document.getElementById("ollamaPullPct");
+  const bar = document.getElementById("ollamaPullBar");
+
+  btn.disabled = true;
+  prog.classList.remove("hidden");
+  stTxt.textContent = `Pulling ${name}...`;
+  pctTxt.textContent = "0%";
+  bar.style.width = "0%";
+
+  try {
+    const resp = await fetch("/api/ollama/pull", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ name }),
+    });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.error || `HTTP ${resp.status}`);
+    }
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const lines = buf.split("\n");
+      buf = lines.pop() || "";
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        try {
+          const ev = JSON.parse(line);
+          if (ev.error) throw new Error(ev.error);
+          if (ev.status) stTxt.textContent = ev.status;
+          if (ev.total && ev.completed) {
+            const pct = Math.min(100, Math.round((ev.completed / ev.total) * 100));
+            pctTxt.textContent = `${pct}%`;
+            bar.style.width = `${pct}%`;
+          } else if (ev.status === "success") {
+            pctTxt.textContent = "100%";
+            bar.style.width = "100%";
+          }
+        } catch (parseErr) {
+          if (parseErr.message && !parseErr.message.includes("JSON")) throw parseErr;
+        }
+      }
+    }
+    toast(`Pulled ${name}`);
+    inp.value = "";
+    delete STATE.modelsByProvider["ollama"];
+    await loadOllamaStatus(false);
+  } catch (e) {
+    toast(`Pull failed: ${e.message}`, "bad");
+  } finally {
+    btn.disabled = false;
+    setTimeout(() => prog.classList.add("hidden"), 1500);
+  }
+}
+
+async function deleteOllamaModelUI(name) {
+  if (!confirm(`Delete local Ollama model "${name}"?`)) return;
+  const res = await api("/api/ollama/delete", {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  });
+  if (res && res.ok) {
+    toast(`Deleted ${name}`);
+    delete STATE.modelsByProvider["ollama"];
+    await loadOllamaStatus(false);
+  } else {
+    toast((res && res.message) || "Delete failed", "bad");
+  }
+}
+
+async function pingActiveModel() {
+  const box = document.getElementById("pingBox"), btn = document.getElementById("pingBtn");
+  btn.disabled = true; box.classList.remove("hidden");
+  box.textContent = `Testing ${formatClaudeId(STATE.activeProvider, STATE.activeModel)}...`;
+  const res = await api("/api/ping", { method: "POST", body: JSON.stringify({ provider: STATE.activeProvider, model: STATE.activeModel }) });
+  btn.disabled = false;
+  if (res && res.ok) {
+    box.style.borderColor = "rgba(34, 197, 94, 0.45)";
+    box.textContent = `OK (${res.ms}ms): ${res.reply}`;
+  } else {
+    box.style.borderColor = "rgba(239, 68, 68, 0.45)";
+    box.textContent = `Error: ${(res && res.error) || "Check Requests"}`;
+  }
+  loadDebugLogs();
+}
+
+/* Keys */
+async function loadKeysForProvider(check) {
+  if (STATE.selectedProvider === "__all__") return;
+  if (check) document.getElementById("keysToast").textContent = "Verifying keys...";
+  const res = await api(`/api/keys?provider=${STATE.selectedProvider}&check=${check ? 1 : 0}`);
+  STATE.keys = (res && res.keys) || [];
+  document.getElementById("subKeysCount").textContent = STATE.keys.length;
+  if (check) document.getElementById("keysToast").textContent = "Verification complete";
+
+  const list = document.getElementById("keysList");
+  if (!STATE.keys.length) {
+    list.innerHTML = `<div style="padding:32px; text-align:center; color:var(--text-3); background:var(--surface); border-radius:10px; border:1px solid var(--border);">No API keys added for this provider</div>`;
+    return;
+  }
+  list.innerHTML = STATE.keys.map((k, idx) => {
+    const isPrimary = idx === res.active_index;
+    return `
+      <div class="key-row ${isPrimary ? "primary-key" : ""}">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="tag ${isPrimary ? "active" : ""}">#${idx + 1}</span>
+            <span style="font-size:13px; font-weight:600;">${escapeHtml(k.label)}</span>
+            <span style="font-family:var(--font-mono); font-size:12px; color:var(--text-2);">${escapeHtml(k.masked)}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; margin-top:6px; font-size:11.5px; color:var(--text-2);">
+            <span class="tag ${k.ok ? "ok" : "bad"}">${escapeHtml(k.status)}</span>
+            <span>${escapeHtml(k.quota)}</span>
+            <span style="font-family:var(--font-mono); color:var(--text-3);">${k.session_reqs} req</span>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button type="button" class="switch ${k.enabled ? "on" : ""}" onclick="toggleKeyUI(${idx})"></button>
+          ${isPrimary ? "" : `<button type="button" class="btn sm ghost" onclick="activateKeyUI(${idx})">Set #1</button>`}
+          <button type="button" class="btn sm ghost" onclick="openEditModal(${idx})">Edit</button>
+          <button type="button" class="btn sm danger" onclick="deleteKeyUI(${idx})">Delete</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+async function addKeysUI() {
+  const inp = document.getElementById("addKeyInput"), label = document.getElementById("addKeyLabel").value.trim();
+  const raw = inp.value.trim(); if (!raw) return;
+  const keys = raw.split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
+  inp.value = ""; document.getElementById("addKeyLabel").value = "";
+  const res = await api("/api/keys", { method: "POST", body: JSON.stringify({ provider: STATE.selectedProvider, action: "add", keys, label }) });
+  toast(`Added ${res.added || 0} key(s)`);
+  delete STATE.modelsByProvider[STATE.selectedProvider];
+  await loadProviderDetail(true); loadKeysForProvider(true);
+}
+async function toggleKeyUI(idx) {
+  await api("/api/keys", { method: "POST", body: JSON.stringify({ provider: STATE.selectedProvider, action: "toggle", index: idx }) });
+  delete STATE.modelsByProvider[STATE.selectedProvider];
+  await loadProviderDetail(true); loadKeysForProvider(false);
+}
+async function activateKeyUI(idx) { await api("/api/keys", { method: "POST", body: JSON.stringify({ provider: STATE.selectedProvider, action: "activate", index: idx }) }); await loadProvidersData(); loadKeysForProvider(false); }
+async function deleteKeyUI(idx) {
+  await api("/api/keys", { method: "POST", body: JSON.stringify({ provider: STATE.selectedProvider, action: "delete", index: idx }) });
+  delete STATE.modelsByProvider[STATE.selectedProvider];
+  await loadProviderDetail(true); loadKeysForProvider(false);
+}
+async function rotateKeyUI() { await api("/api/keys", { method: "POST", body: JSON.stringify({ provider: STATE.selectedProvider, action: "rotate" }) }); await loadProvidersData(); loadKeysForProvider(false); }
+async function resetCooldownsUI() { await api("/api/keys", { method: "POST", body: JSON.stringify({ provider: STATE.selectedProvider, action: "reset_cooldowns" }) }); loadKeysForProvider(true); }
+function openEditModal(idx) {
+  STATE.editIdx = idx;
+  document.getElementById("editKeyLabel").value = STATE.keys[idx].label;
+  document.getElementById("editKeyVal").value = STATE.keys[idx].full_key;
+  document.getElementById("editModal").classList.add("open");
+}
+function closeEditModal() { document.getElementById("editModal").classList.remove("open"); }
+async function saveEditKey() {
+  await api("/api/keys", { method: "POST", body: JSON.stringify({ provider: STATE.selectedProvider, action: "edit", index: STATE.editIdx, label: document.getElementById("editKeyLabel").value, new_key: document.getElementById("editKeyVal").value }) });
+  closeEditModal(); delete STATE.modelsByProvider[STATE.selectedProvider]; loadKeysForProvider(true);
+}
+async function toggleCurrentProviderEnabled() {
+  const p = STATE.providers.find(x => x.id === STATE.selectedProvider); if (!p) return;
+  p.enabled = !p.enabled; document.getElementById("configProvToggle").classList.toggle("on", p.enabled);
+  await api("/api/providers", { method: "POST", body: JSON.stringify({ provider_id: p.id, enabled: p.enabled }) });
+  delete STATE.modelsByProvider[p.id];
+  await loadProviderDetail(true);
+}
+async function saveProviderConfig() {
+  const base_url = document.getElementById("configBaseUrl").value.trim();
+  await api("/api/providers", { method: "POST", body: JSON.stringify({ provider_id: STATE.selectedProvider, base_url }) });
+  toast("Saved endpoint"); await loadProviderDetail(true);
+}
+
+/* Chat Playground */
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".picker-wrap")) {
+    document.getElementById("chatProvMenu")?.classList.add("hidden");
+    document.getElementById("chatModelMenu")?.classList.add("hidden");
+  }
+});
+function togglePicker(which) {
+  const pm = document.getElementById("chatProvMenu"), mm = document.getElementById("chatModelMenu");
+  if (which === "prov") {
+    mm.classList.add("hidden"); pm.classList.toggle("hidden");
+    if (!pm.classList.contains("hidden")) renderChatProvPicker();
+  } else {
+    pm.classList.add("hidden"); mm.classList.toggle("hidden");
+    if (!mm.classList.contains("hidden")) { renderChatModelPicker(); document.getElementById("chatModelSearch").focus(); }
+  }
+}
+async function initChatPickers() {
+  const configured = STATE.providers.filter(isConfiguredProvider);
+  if (!STATE.chatProvider || !configured.some(p => p.id === STATE.chatProvider)) {
+    STATE.chatProvider = configured[0]?.id || STATE.activeProvider;
+  }
+  await pickChatProvider(STATE.chatProvider, STATE.chatModel || STATE.activeModel);
+  renderChatMessages();
+}
+function renderChatProvPicker() {
+  const configured = STATE.providers.filter(isConfiguredProvider);
+  const list = configured.length ? configured : STATE.providers;
+  document.getElementById("chatProvList").innerHTML = list.map(p => `
+    <button type="button" class="picker-item ${p.id === STATE.chatProvider ? "active" : ""}" onclick="pickChatProvider('${p.id}')">
+      <span style="display:flex; align-items:center; gap:8px;"><span class="prov-logo">${getProviderLogoHtml(p.id)}</span><span>${escapeHtml(p.name)}</span></span>
+      <span class="tag">${p.id === "ollama" ? "Local" : p.key_count}</span>
+    </button>
+  `).join("");
+}
+async function pickChatProvider(pid, preferredModel = null) {
+  STATE.chatProvider = pid; document.getElementById("chatProvMenu").classList.add("hidden");
+  const p = STATE.providers.find(x => x.id === pid);
+  document.getElementById("chatProvBtnLogo").innerHTML = getProviderLogoHtml(pid);
+  document.getElementById("chatProvBtnLabel").textContent = p ? p.name : pid;
+
+  let models = STATE.modelsByProvider[pid];
+  if (!models) {
+    const res = await api(`/api/models?provider=${pid}`);
+    models = (res && res.models) || [];
+    STATE.modelsByProvider[pid] = models;
+  }
+  const target = (preferredModel && models.some(m => m.id === preferredModel)) ? preferredModel : (models[0]?.id || "");
+  pickChatModel(target);
+}
+function renderChatModelPicker() {
+  const q = document.getElementById("chatModelSearch").value.trim().toLowerCase();
+  const models = STATE.modelsByProvider[STATE.chatProvider] || [];
+  const filtered = models.filter(m => !q || m.id.toLowerCase().includes(q) || (m.display_name || "").toLowerCase().includes(q));
+  document.getElementById("chatModelList").innerHTML = filtered.length ? filtered.map(m => `
+    <button type="button" class="picker-item ${m.id === STATE.chatModel ? "active" : ""}" onclick="pickChatModel('${m.id.replace(/'/g, "\\'")}')">
+      <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(m.id)}</span>
+      <span class="tag">${escapeHtml(m.badge || "")}</span>
+    </button>
+  `).join("") : `<div style="padding:14px; text-align:center; color:var(--text-3); font-size:12px;">Add an API key for this provider first</div>`;
+}
+function pickChatModel(mid) {
+  STATE.chatModel = mid; document.getElementById("chatModelMenu").classList.add("hidden");
+  document.getElementById("chatModelBtnLabel").textContent = mid ? formatClaudeId(STATE.chatProvider, mid) : "No model";
+}
+function toggleChatSystemDrawer() { document.getElementById("chatSystemDrawer").classList.toggle("hidden"); }
+async function setChatModelAsClaudeDefault() { if (STATE.chatModel) await selectActiveModel(STATE.chatProvider, STATE.chatModel); }
+function autoGrowChatInput(el) { el.style.height = "auto"; el.style.height = Math.min(140, el.scrollHeight) + "px"; }
+function handleChatKeydown(e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendChatMessage(); } }
+
+function renderMarkdownLite(raw) {
+  let text = escapeHtml(raw), blocks = [];
+  text = text.replace(/```([\s\S]*?)```/g, (_, code) => { const idx = blocks.length; blocks.push(`<pre>${code.trim()}</pre>`); return `@@B_${idx}@@`; });
+  text = text.replace(/`([^`\n]+)`/g, (_, c) => `<code>${c}</code>`);
+  text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  text = text.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+  const lines = text.split("\n"); let out = [], inList = false;
+  for (const line of lines) {
+    const m = line.match(/^\s*[-*]\s+(.*)$/);
+    if (m) { if (!inList) { out.push("<ul>"); inList = true; } out.push(`<li>${m[1]}</li>`); }
+    else { if (inList) { out.push("</ul>"); inList = false; } if (line.trim()) out.push(`<p>${line}</p>`); }
+  }
+  if (inList) out.push("</ul>");
+  let html = out.join("");
+  blocks.forEach((b, i) => { html = html.replace(`@@B_${i}@@`, b); });
+  return html || "<p>...</p>";
+}
+
+function renderChatMessages() {
+  const box = document.getElementById("chatMessages");
+  if (!STATE.chatHistory.length) {
+    box.innerHTML = `
+      <div class="chat-empty">
+        <div style="font-size:16px; font-weight:600; margin-bottom:6px;">Model Playground</div>
+        <div style="font-size:12.5px; color:var(--text-2);">Test any connected provider and model with live streaming.</div>
+        <div class="prompt-chips">
+          <button type="button" class="btn sm ghost pill" onclick="sendQuickPrompt('Introduce yourself briefly.')">Hello</button>
+          <button type="button" class="btn sm ghost pill" onclick="sendQuickPrompt('Write a concise Python retry decorator.')">Code test</button>
+        </div>
+      </div>`;
+    return;
+  }
+  box.innerHTML = STATE.chatHistory.map((m, idx) => {
+    const isErr = m.role === "assistant" && (m.content || "").startsWith("Gateway error");
+    const body = m.role === "user" ? escapeHtml(m.content) : renderMarkdownLite(m.content || (m.pending ? "..." : ""));
+    return `
+      <div class="msg-row ${m.role}">
+        <div class="msg-bubble ${isErr ? "error-bubble" : ""}">${body}</div>
+        <div class="msg-meta">
+          <span>${m.role === "user" ? "You" : escapeHtml(m.model || "Assistant")}</span>
+          ${m.meta ? `<span>· ${escapeHtml(m.meta)}</span>` : ""}
+          ${m.role === "assistant" && !m.pending ? `<button type="button" class="btn sm" style="height:19px; padding:0 6px; font-size:10px;" onclick="copyText(STATE.chatHistory[${idx}].content, 'Copied')">Copy</button>` : ""}
+        </div>
+      </div>`;
+  }).join("");
+  box.scrollTop = box.scrollHeight;
+}
+function sendQuickPrompt(t) { document.getElementById("chatInput").value = t; sendChatMessage(); }
+function clearChatMessages() {
+  STATE.chatHistory = [];
+  STATE.chatSessionId = "sess_" + Math.random().toString(36).slice(2, 10);
+  renderChatMessages();
+}
+
+async function sendChatMessage() {
+  if (STATE.chatStreaming) return;
+  const inp = document.getElementById("chatInput"), text = inp.value.trim(); if (!text) return;
+  if (!STATE.chatModel) { toast("Select a connected model first", "warn"); return; }
+  const pid = STATE.chatProvider, mid = STATE.chatModel;
+  const stream = document.getElementById("chatStreamToggle").checked;
+  const sysPrompt = document.getElementById("chatSystemInput").value.trim();
+
+  inp.value = ""; inp.style.height = "38px";
+  STATE.chatHistory.push({ role: "user", content: text });
+  const apiMessages = STATE.chatHistory.map(m => ({ role: m.role, content: m.content }));
+  const assistantMsg = { role: "assistant", content: "", model: formatClaudeId(pid, mid), meta: "streaming...", pending: true };
+  STATE.chatHistory.push(assistantMsg); renderChatMessages();
+
+  STATE.chatStreaming = true; document.getElementById("chatSendBtn").disabled = true;
+  const t0 = performance.now();
+  try {
+    const resp = await fetch("/api/chat", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ provider: pid, model: mid, messages: apiMessages, system: sysPrompt || undefined, stream, session_id: STATE.chatSessionId }),
+    });
+    if (resp.status === 401) { SESSION_TOKEN = null; await boot(); return; }
+    if (!stream) {
+      const data = await resp.json(), ms = Math.round(performance.now() - t0);
+      assistantMsg.content = (data.content || []).filter(b => b.type === "text").map(b => b.text).join("") || JSON.stringify(data);
+      assistantMsg.meta = `${ms}ms`; assistantMsg.pending = false; renderChatMessages();
+    } else {
+      const reader = resp.body.getReader(), decoder = new TextDecoder(); let buf = "";
+      while (true) {
+        const { done, value } = await reader.read(); if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const lines = buf.split("\n"); buf = lines.pop() || "";
+        for (const line of lines) {
+          if (!line.startsWith("data:")) continue;
+          const raw = line.slice(5).trim(); if (!raw || raw === "[DONE]") continue;
+          try {
+            const ev = JSON.parse(raw);
+            if (ev.type === "content_block_delta" && ev.delta && ev.delta.text) { assistantMsg.content += ev.delta.text; renderChatMessages(); }
+            else if (ev.choices && ev.choices[0] && ev.choices[0].delta && ev.choices[0].delta.content) { assistantMsg.content += ev.choices[0].delta.content; renderChatMessages(); }
+          } catch (_) {}
+        }
+      }
+      const ms = Math.round(performance.now() - t0);
+      const usedKey = resp.headers.get("X-AgentAPI-Key");
+      assistantMsg.meta = `${ms}ms${usedKey ? " · Key #" + usedKey : ""}`;
+      assistantMsg.pending = false; renderChatMessages();
+    }
+  } catch (err) {
+    assistantMsg.content = `Gateway error: ${err.message}`; assistantMsg.meta = "failed"; assistantMsg.pending = false; renderChatMessages();
+  } finally {
+    STATE.chatStreaming = false; document.getElementById("chatSendBtn").disabled = false; loadDebugLogs();
+  }
+}
+
+/* Requests & Settings */
+async function loadDebugLogs() {
+  if (!SESSION_TOKEN) return;
+  const res = await api("/api/debug");
+  if (!res || !res.logs) return;
+  STATE.debugLogs = res.logs;
+  document.getElementById("debugCountBadge").textContent = STATE.debugLogs.length;
+  const okCount = STATE.debugLogs.filter(l => l.ok).length;
+  document.getElementById("statSuccessRate").textContent = STATE.debugLogs.length ? Math.round((okCount / STATE.debugLogs.length) * 100) + "% ok" : "—";
+  const lats = STATE.debugLogs.map(l => l.latency_ms).filter(x => x > 0);
+  document.getElementById("statAvgLatency").textContent = lats.length ? Math.round(lats.reduce((a, b) => a + b, 0) / lats.length) + "ms" : "—";
+  renderDebugList();
+}
+function renderDebugList() {
+  const sf = document.getElementById("debugSourceFilter").value;
+  const pf = document.getElementById("debugProvFilter").value;
+  const q = document.getElementById("debugSearch").value.trim().toLowerCase();
+  const list = document.getElementById("debugList");
+  const filtered = STATE.debugLogs.filter(l => (sf === "all" || (l.source || "claude") === sf) && (pf === "all" || l.provider === pf) && (!q || (l.model || "").toLowerCase().includes(q) || String(l.status_code).includes(q)));
+  if (!filtered.length) { list.innerHTML = `<div style="padding:48px 16px; text-align:center; color:var(--text-3);">No requests logged</div>`; return; }
+  list.innerHTML = filtered.map(l => `
+    <div class="debug-row ${l.id === STATE.selectedDebugId ? "selected" : ""}" onclick="inspectDebug('${l.id}')">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; align-items:center; gap:5px;">
+          <span class="tag ${l.ok ? "ok" : "bad"}">${l.status_code}</span>
+          <span class="tag">${escapeHtml(l.provider)}</span>
+          <span class="tag">#${l.key_index}</span>
+          <span class="tag">${escapeHtml(l.source || "claude")}</span>
+        </div>
+        <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-3);">${escapeHtml(l.time)} · ${l.latency_ms}ms</span>
+      </div>
+      <div style="font-family:var(--font-mono); font-size:12px;">${escapeHtml(l.model)}</div>
+    </div>
+  `).join("");
+}
+function inspectDebug(id) {
+  STATE.selectedDebugId = id; renderDebugList();
+  const item = STATE.debugLogs.find(l => l.id === id); if (!item) return;
+  document.getElementById("debugInspector").innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <div>
+        <div style="font-size:14px; font-weight:600;">${escapeHtml(item.provider)} · Key #${item.key_index}</div>
+        <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-2);">${escapeHtml(item.model)}</div>
+      </div>
+      <span class="tag ${item.ok ? "ok" : "bad"}">${item.status_code} · ${item.latency_ms}ms</span>
+    </div>
+    <div style="font-size:11.5px; color:var(--text-2); margin:8px 0 4px;">Trace</div>
+    <div class="code-pane" style="max-height:85px;">${escapeHtml((item.trace || []).join("\n") || "Direct")}</div>
+    <div style="font-size:11.5px; color:var(--text-2); margin:8px 0 4px;">Request</div>
+    <div class="code-pane">${escapeHtml(JSON.stringify(item.request_payload, null, 2))}</div>
+    <div style="font-size:11.5px; color:var(--text-2); margin:8px 0 4px;">Response</div>
+    <div class="code-pane">${escapeHtml(JSON.stringify(item.response_payload, null, 2))}</div>
+  `;
+}
+async function clearDebugLogs() {
+  await api("/api/debug/clear", { method: "POST" }); STATE.selectedDebugId = null; loadDebugLogs();
+  document.getElementById("debugInspector").innerHTML = `<div style="color:var(--text-3); text-align:center; padding:60px 16px;">Cleared</div>`;
+}
+async function loadClaudeSettingsView() {
+  const res = await api("/api/claude-settings");
+  if (!res || res.error) return;
+  STATE.autoSyncClaude = !!res.auto_sync;
+  document.getElementById("autoSyncSwitch").classList.toggle("on", STATE.autoSyncClaude);
+  const badge = document.getElementById("settingsClaudeBadge");
+  badge.textContent = res.linked ? "Linked" : "Unlinked";
+  badge.className = `tag ${res.linked ? "ok" : "warn"}`;
+  document.getElementById("sideClaudeDot").classList.toggle("warn", !res.linked);
+  document.getElementById("sideClaudeText").textContent = res.linked ? formatClaudeId(res.active_provider, res.active_model) : "Unlinked";
+  document.getElementById("claudeSettingsPreview").textContent = JSON.stringify(res.settings || {}, null, 2);
+}
+async function toggleAutoSyncClaude() {
+  STATE.autoSyncClaude = !STATE.autoSyncClaude;
+  document.getElementById("autoSyncSwitch").classList.toggle("on", STATE.autoSyncClaude);
+  await api("/api/claude-settings", { method: "POST", body: JSON.stringify({ auto_sync: STATE.autoSyncClaude, sync_now: STATE.autoSyncClaude }) });
+  await loadProvidersData(); await loadClaudeSettingsView();
+}
+async function syncClaudeUI() {
+  const res = await api("/api/claude-sync", { method: "POST" });
+  if (res && res.ok) { toast("Synced ~/.claude/settings.json"); loadClaudeSettingsView(); }
+}
+
+/* Boot */
+async function boot() {
+  const auth = await api("/api/auth/status");
+  if (!auth) return;
+  STATE.auth = auth;
+
+  document.getElementById("authView").classList.add("hidden");
+  document.getElementById("setupView").classList.add("hidden");
+  document.getElementById("appView").classList.add("hidden");
+
+  if (!auth.has_account) {
+    document.getElementById("authView").classList.remove("hidden");
+    document.getElementById("registerBox").classList.remove("hidden");
+    document.getElementById("loginBox").classList.add("hidden");
+    return;
+  }
+  if (!auth.keep_unlocked) localStorage.removeItem("ag_session_token");
+  if (!auth.authenticated || !SESSION_TOKEN) {
+    document.getElementById("authView").classList.remove("hidden");
+    document.getElementById("registerBox").classList.add("hidden");
+    document.getElementById("loginBox").classList.remove("hidden");
+    document.getElementById("loginDisplayName").textContent = `Welcome back, ${auth.account.display_name}`;
+    document.getElementById("loginRememberSwitch").classList.toggle("on", !!auth.keep_unlocked);
+    return;
+  }
+  document.getElementById("settingsRememberSwitch").classList.toggle("on", !!auth.keep_unlocked);
+
+  await loadProvidersData();
+  STATE.selectedProvider = STATE.activeProvider;
+  STATE.chatProvider = STATE.activeProvider;
+  STATE.chatModel = STATE.activeModel;
+
+  if (!auth.setup_completed) {
+    document.getElementById("setupView").classList.remove("hidden");
+    renderSetupProviders(); goSetupStep(1); return;
+  }
+
+  document.getElementById("sideUserLine").textContent = auth.account.display_name;
+  document.getElementById("appView").classList.remove("hidden");
+  await loadProviderDetail(false);
+  await loadDebugLogs();
+  await loadClaudeSettingsView();
+}
+
+boot();
+setInterval(() => {
+  if (SESSION_TOKEN && STATE.auth && STATE.auth.authenticated && STATE.auth.setup_completed) loadDebugLogs();
+}, 4000);
+</script>
+</body>
+</html>

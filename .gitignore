@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.log
+*.tmp
+*.bak
+.DS_Store
+.env
+.venv/
+venv/
+.agents/
+skills-lock.json
