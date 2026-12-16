@@ -29,7 +29,7 @@ Route requests seamlessly across **Ollama (Local)**, **OpenRouter**, **Anthropic
 ## Quick Start
 
 ```bash
-git clone https://github.com/<your-username>/AgentAPI.git
+git clone https://github.com/iyad02227-boop/AgentAPI.git
 cd AgentAPI
 python3 server.py
 ```
